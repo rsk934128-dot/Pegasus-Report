@@ -1,0 +1,6 @@
+{
+  "name": "পেগাসাস রিপোর্ট",
+  "description": "পেগাসাস স্পাইওয়্যারের নজরদারি কৌশল, জিরো-ক্লিক আক্রমণের বিবর্তন, ডিভাইস নিরাপত্তা যাচাই ও সুরক্ষা গাইড।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

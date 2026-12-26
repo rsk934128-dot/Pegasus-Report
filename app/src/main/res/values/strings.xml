@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">পেগাসাস রিপোর্ট</string>
+    <string name="tab_overview">সারসংক্ষেপ</string>
+    <string name="tab_mechanics">কৌশল</string>
+    <string name="tab_defense">সুরক্ষা</string>
+    <string name="tab_report">প্রতিবেদন</string>
+    <string name="hero_badge">বিশ্লেষণধর্মী প্রতিবেদন</string>
+    <string name="hero_title">পেগাসাস স্পাইওয়্যার</string>
+    <string name="hero_subtitle">এনএসও গ্রুপের নজরদারি প্রযুক্তি, জিরো-ক্লিক অনুপ্রবেশ ও স্মার্টফোন সুরক্ষার পূর্ণাঙ্গ বিশ্লেষণ</string>
+    <string name="action_share">শেয়ার করুন</string>
+    <string name="action_toggle_theme">থিম পরিবর্তন করুন</string>
+    <string name="action_close">বন্ধ করুন</string>
+    <string name="action_refresh_audit">পুনরায় যাচাই করুন</string>
+    <string name="cd_hero_banner">পেগাসাস স্পাইওয়্যার নজরদারি বিশ্লেষণ ব্যানার</string>
+    <string name="cd_zero_click_art">জিরো-ক্লিক সাইবার আক্রমণের চিত্র</string>
+    <string name="cd_ram_stealth_art">র‍্যাম-ভিত্তিক মেমোরি ও রিস্টার্ট প্রক্রিয়ার চিত্র</string>
+    <string name="cd_dossier_art">বৈশ্বিক তদন্ত ও ডিজিটাল অধিকার সুরক্ষার চিত্র</string>
+    <string name="share_report_subject">পেগাসাস স্পাইওয়্যার: মূল তথ্য ও সুরক্ষা পরামর্শ</string>
+    <string name="shortcut_scan_short">লিংক পরীক্ষা</string>
+    <string name="shortcut_scan_long">সন্দেহজনক লিংক ও মেসেজ পরীক্ষা করুন</string>
+    <string name="shortcut_audit_short">নিরাপত্তা যাচাই</string>
+    <string name="shortcut_audit_long">ডিভাইসের নিরাপত্তা অবস্থা যাচাই করুন</string>
+    <string name="widget_description">ফোন সচল সময় দেখুন ও এক ট্যাপে লিংক পরীক্ষা করুন</string>
+</resources>

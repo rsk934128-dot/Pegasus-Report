@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan_link"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="com.aistudio.pegasusreport.kvrxqm.SHORTCUT_SCAN_LINK"
+            android:targetPackage="com.aistudio.pegasusreport.kvrxqm"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="security_audit"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_audit_short"
+        android:shortcutLongLabel="@string/shortcut_audit_long">
+        <intent
+            android:action="com.aistudio.pegasusreport.kvrxqm.SHORTCUT_AUDIT"
+            android:targetPackage="com.aistudio.pegasusreport.kvrxqm"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+</shortcuts>
