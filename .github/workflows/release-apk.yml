@@ -35,8 +35,42 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure pre-installed Android SDK & accept licenses
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "Using Android SDK at: $SDK_ROOT"
+
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+
+          echo "Using sdkmanager: $SDKMANAGER"
+          set +o pipefail
+          yes | timeout 120 "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+
+          if [ ! -d "$SDK_ROOT/platform-tools" ]; then
+            yes | timeout 180 "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" > /dev/null || true
+          fi
+          if [ ! -d "$SDK_ROOT/platforms/android-37" ]; then
+            yes | timeout 300 "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37" > /dev/null || \
+              echo "::warning::Could not pre-install platforms;android-37 via sdkmanager; Gradle will attempt to download it."
+          fi
+          set -o pipefail
+
+          echo "Installed SDK licenses:"
+          ls -1 "$SDK_ROOT/licenses" 2>/dev/null || true
+          echo "Installed platforms:"
+          ls -1 "$SDK_ROOT/platforms" 2>/dev/null || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
