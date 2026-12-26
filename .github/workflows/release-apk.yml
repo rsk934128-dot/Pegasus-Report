@@ -135,7 +135,9 @@ jobs:
           INPUT_TAG: ${{ github.event.inputs.release_tag }}
           SIGNED_RELEASE: ${{ steps.signing_check.outputs.signed_release }}
         run: |
+          rm -rf release-assets
           mkdir -p release-assets
+
           if [ "$EVENT_NAME" = "push" ]; then
             TAG_LABEL="$EVENT_REF_NAME"
           elif [ -n "$INPUT_TAG" ]; then
@@ -143,32 +145,61 @@ jobs:
           else
             TAG_LABEL="manual-${GITHUB_RUN_NUMBER}"
           fi
+          SAFE_LABEL="$(printf '%s' "$TAG_LABEL" | tr '/ :' '---')"
           echo "tag_label=$TAG_LABEL" >> "$GITHUB_OUTPUT"
+          echo "safe_label=$SAFE_LABEL" >> "$GITHUB_OUTPUT"
 
           if [ "$SIGNED_RELEASE" = "true" ]; then
-            cp app/build/outputs/apk/release/app-release.apk "release-assets/pegasus-report-${TAG_LABEL}-release.apk"
-            cp app/build/outputs/bundle/release/app-release.aab "release-assets/pegasus-report-${TAG_LABEL}-release.aab"
+            APK_SRC="app/build/outputs/apk/release/app-release.apk"
+            AAB_SRC="app/build/outputs/bundle/release/app-release.aab"
+            APK_NAME="pegasus-report-${SAFE_LABEL}-release.apk"
+            if [ ! -f "$APK_SRC" ]; then
+              echo "::error::Expected release APK not found at $APK_SRC"
+              find app/build/outputs -maxdepth 4 -type f 2>/dev/null || true
+              exit 1
+            fi
+            cp "$APK_SRC" "release-assets/$APK_NAME"
+            if [ -f "$AAB_SRC" ]; then
+              cp "$AAB_SRC" "release-assets/pegasus-report-${SAFE_LABEL}-release.aab"
+            fi
             echo "apk_mode=Signed Release (APK + AAB)" >> "$GITHUB_OUTPUT"
           else
-            cp app/build/outputs/apk/debug/app-debug.apk "release-assets/pegasus-report-${TAG_LABEL}-debug.apk"
+            APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+            APK_NAME="pegasus-report-${SAFE_LABEL}-debug.apk"
+            if [ ! -f "$APK_SRC" ]; then
+              echo "::error::Expected debug APK not found at $APK_SRC"
+              find app/build/outputs -maxdepth 4 -type f 2>/dev/null || true
+              exit 1
+            fi
+            cp "$APK_SRC" "release-assets/$APK_NAME"
             echo "apk_mode=Debug Fallback APK (add signing secrets for production release)" >> "$GITHUB_OUTPUT"
           fi
 
           (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          APK_SIZE="$(du -h "release-assets/$APK_NAME" | awk '{print $1}')"
+          APK_SHA256="$(sha256sum "release-assets/$APK_NAME" | awk '{print $1}')"
+
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
+          echo "apk_sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
           ls -lh release-assets
 
       - name: Clean up temporary release keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/my-upload-key.jks"
 
-      - name: Upload build artifacts to GitHub Actions
+      - name: Upload APK artifact to GitHub Actions
+        id: upload_apk
         uses: actions/upload-artifact@v4
         with:
-          name: pegasus-report-${{ steps.package_assets.outputs.tag_label }}
-          path: release-assets/*
+          name: pegasus-report-apk-${{ steps.package_assets.outputs.safe_label }}
+          path: release-assets/
+          if-no-files-found: error
+          overwrite: true
           retention-days: 30
 
       - name: Publish GitHub Release
+        id: publish_release
         if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         env:
@@ -190,3 +221,38 @@ jobs:
             > এই রিলিজটি GitHub Actions-এ ইউনিট ও Robolectric Compose UI টেস্ট পাস করার পর স্বয়ংক্রিয়ভাবে তৈরি হয়েছে।
           files: |
             release-assets/*
+
+      - name: Write APK download summary
+        if: always() && steps.package_assets.outcome == 'success'
+        env:
+          ARTIFACT_NAME: pegasus-report-apk-${{ steps.package_assets.outputs.safe_label }}
+          ARTIFACT_URL: ${{ steps.upload_apk.outputs.artifact-url }}
+          APK_NAME: ${{ steps.package_assets.outputs.apk_name }}
+          APK_SIZE: ${{ steps.package_assets.outputs.apk_size }}
+          APK_SHA256: ${{ steps.package_assets.outputs.apk_sha256 }}
+          APK_MODE: ${{ steps.package_assets.outputs.apk_mode }}
+          RELEASE_URL: ${{ steps.publish_release.outputs.url }}
+        run: |
+          {
+            echo "## Android APK Build Ready"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| **Artifact Name** | \`$ARTIFACT_NAME\` |"
+            echo "| **APK File** | \`$APK_NAME\` ($APK_SIZE) |"
+            echo "| **Build Mode** | $APK_MODE |"
+            echo "| **SHA-256** | \`$APK_SHA256\` |"
+            echo ""
+            if [ -n "$ARTIFACT_URL" ]; then
+              echo "**[Download APK Artifact (ZIP)]($ARTIFACT_URL)** — Unzip the downloaded archive to extract \`$APK_NAME\` and \`SHA256SUMS.txt\`."
+            else
+              echo "Download \`$ARTIFACT_NAME\` from the **Artifacts** section below on this run summary page."
+            fi
+            if [ -n "$RELEASE_URL" ]; then
+              echo ""
+              echo "**[View GitHub Release]($RELEASE_URL)** — Direct APK download is also available on the Releases page."
+            else
+              echo ""
+              echo "_No GitHub Release was published for this run (no \`v*\` tag pushed and \`release_tag\` was left empty)._"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
