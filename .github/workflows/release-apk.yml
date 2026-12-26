@@ -4,10 +4,17 @@ on:
   push:
     tags:
       - "v*"
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - "README.md"
+      - "docs/**"
+      - ".github/RELEASE_GUIDE.md"
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag name (e.g. v1.0.0). Leave empty to only upload workflow artifacts."
+        description: "Release tag name (e.g. v1.0.0). Leave empty to auto-generate v1.0.<run_number>."
         required: false
         type: string
         default: ""
@@ -138,12 +145,12 @@ jobs:
           rm -rf release-assets
           mkdir -p release-assets
 
-          if [ "$EVENT_NAME" = "push" ]; then
+          if [ "$EVENT_NAME" = "push" ] && [[ "$GITHUB_REF" == refs/tags/* ]]; then
             TAG_LABEL="$EVENT_REF_NAME"
           elif [ -n "$INPUT_TAG" ]; then
             TAG_LABEL="$INPUT_TAG"
           else
-            TAG_LABEL="manual-${GITHUB_RUN_NUMBER}"
+            TAG_LABEL="v1.0.${GITHUB_RUN_NUMBER}"
           fi
           SAFE_LABEL="$(printf '%s' "$TAG_LABEL" | tr '/ :' '---')"
           echo "tag_label=$TAG_LABEL" >> "$GITHUB_OUTPUT"
@@ -198,17 +205,20 @@ jobs:
           overwrite: true
           retention-days: 30
 
-      - name: Publish GitHub Release
+      - name: Publish Public GitHub Release
         id: publish_release
-        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+        if: success()
         uses: softprops/action-gh-release@v2
         env:
           APK_MODE: ${{ steps.package_assets.outputs.apk_mode }}
           TAG_LABEL: ${{ steps.package_assets.outputs.tag_label }}
         with:
-          tag_name: ${{ steps.package_assets.outputs.tag_label }}
+          tag_name: ${{ steps.package_assets.outputs.safe_label }}
+          target_commitish: ${{ github.sha }}
           name: "পেগাসাস রিপোর্ট ${{ steps.package_assets.outputs.tag_label }}"
+          draft: false
           prerelease: ${{ github.event.inputs.create_prerelease == 'true' }}
+          make_latest: ${{ github.event.inputs.create_prerelease == 'true' && 'false' || 'true' }}
           generate_release_notes: true
           body: |
             ## পেগাসাস রিপোর্ট — `${{ steps.package_assets.outputs.tag_label }}`
@@ -253,6 +263,6 @@ jobs:
               echo "**[View GitHub Release]($RELEASE_URL)** — Direct APK download is also available on the Releases page."
             else
               echo ""
-              echo "_No GitHub Release was published for this run (no \`v*\` tag pushed and \`release_tag\` was left empty)._"
+              echo "_Check the **Releases** page of this repository to download the published APK._"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
